@@ -1381,7 +1381,12 @@ function Kong.balancer()
   local balancer_data_port = balancer_data.port
 
   if kong_conf.upstream_keepalive_pool_size > 0 and is_http_module then
+    -- Include the upstream scheme in the keepalive pool key so that HTTP/1.1
+    -- and HTTP/2 (gRPC) connections to the same upstream ip:port are never
+    -- reused across protocols. Without this, mixing gRPC and HTTP traffic to
+    -- the same backend causes intermittent 502 errors. Fixes Kong/kong#10757.
     local pool = balancer_data_ip .. "|" .. balancer_data_port
+                 .. "|" .. (balancer_data.scheme or "")
 
     if balancer_data.scheme == "https" then
       -- upstream_host is SNI
